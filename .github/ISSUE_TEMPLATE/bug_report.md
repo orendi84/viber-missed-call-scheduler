@@ -28,14 +28,8 @@ If applicable, add screenshots to help explain your problem.
 ## 💻 Environment
 **Desktop (please complete the following information):**
 - OS: [e.g. macOS 14.0]
-- Python Version: [e.g. 3.11.5]
+- Rust Version: [e.g. 1.100.1]
 - Project Version: [e.g. v2.0.0]
-
-**Package Versions:**
-```
-Run: pip3 list | grep -E "(google|requests)"
-Paste output here
-```
 
 ## 📝 Log Files
 **Error messages or relevant log output:**
@@ -45,8 +39,8 @@ Paste log output here (remember to remove any sensitive information)
 
 ## 📁 Configuration
 **Are you using:**
-- [ ] Manual start (`python3 viber_missed_calls_v2.py`)
-- [ ] Auto-start service (`python3 viber_auto_start.py`)
+- [ ] Manual start (`viber-scheduler`)
+- [ ] Auto-start service (`viber-scheduler autostart`)
 - [ ] Custom configuration
 
 **Google Calendar Setup:**
@@ -57,7 +51,7 @@ Paste log output here (remember to remove any sensitive information)
 ## 🔄 Attempted Solutions
 What have you tried to resolve this issue?
 - [ ] Restarted the application
-- [ ] Re-ran authentication (`python3 google_auth.py`)
+- [ ] Re-ran authentication (`viber-scheduler auth`)
 - [ ] Checked Google Calendar permissions
 - [ ] Reviewed log files
 - [ ] Other: ___________
