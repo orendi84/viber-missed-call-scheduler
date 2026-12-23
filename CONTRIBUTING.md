@@ -26,9 +26,9 @@ This project follows a simple principle: **Be respectful, be helpful, be collabo
 ### Prerequisites
 
 - macOS 10.14+ (for full functionality)
-- Python 3.9+ (zoneinfo; the tzdata package covers Windows and minimal environments)
+- Rust 1.88+
 - Google account for API access
-- Basic knowledge of Python and APIs
+- Basic knowledge of Rust and APIs
 
 ### First Steps
 
@@ -42,26 +42,27 @@ This project follows a simple principle: **Be respectful, be helpful, be collabo
 
 ## 🔧 Development Setup
 
-### 1. Install Dependencies
+### 1. Build
 ```bash
-pip3 install -r requirements.txt
+cargo build
 ```
 
 ### 2. Set Up Google APIs
 - Create a project in [Google Cloud Console](https://console.cloud.google.com)
 - Enable Calendar API and Gmail API
-- Create OAuth 2.0 credentials
+- Create OAuth 2.0 credentials (Desktop app)
 - Download `credentials.json` to project root
-- Run authentication: `python3 google_auth.py`
+- Run authentication: `cargo run -- auth`
 
-### 3. Test the Setup
+### 3. Test
 ```bash
-python3 test_viber_workflow.py
+cargo test          # offline
+cargo run -- demo   # creates REAL calendar events
 ```
 
 ### 4. Run the Main System
 ```bash
-python3 viber_missed_calls_v2.py
+cargo run
 ```
 
 ## 📝 Contributing Guidelines
@@ -98,9 +99,9 @@ We welcome contributions in these areas:
 ### Development Standards
 
 #### Code Style
-- Follow PEP 8 Python style guide
+- Format with `cargo fmt`; `cargo clippy --all-targets -- -D warnings` must pass
 - Use meaningful variable and function names
-- Add docstrings to all functions and classes
+- Add doc comments to public items
 - Keep functions focused and small
 
 #### Security
@@ -183,8 +184,8 @@ What actually happens.
 
 **Environment**
 - macOS version:
-- Python version:
-- Package versions:
+- Rust version:
+- Commit:
 
 **Screenshots/Logs**
 Include relevant screenshots or log files.
@@ -224,7 +225,7 @@ Any other relevant information.
 
 #### Adding a New Messaging App
 
-1. **Extend input parsing** in `check_manual_missed_calls()`
+1. **Extend input parsing** in `check_manual_missed_calls()` (`src/tracker.rs`)
 2. **Add app-specific logic** for notifications
 3. **Update documentation** with setup instructions
 4. **Add test cases** for the new app
@@ -233,42 +234,29 @@ Any other relevant information.
 
 1. **Update `create_calendar_followup()`** for event creation
 2. **Modify `get_next_callback_time()`** for scheduling logic
-3. **Test timezone handling** thoroughly
+3. **Test timezone handling** thoroughly (`src/timeutil.rs`)
 4. **Update examples** in documentation
 
 #### Improving Error Handling
 
-1. **Add try-catch blocks** around API calls
+1. **Return `Result`** from API calls and handle errors
 2. **Provide meaningful error messages** to users
 3. **Log errors appropriately** for debugging
 4. **Test error conditions** thoroughly
 
 ### Testing Your Changes
 
-#### Manual Testing
+#### Automated Testing
 ```bash
-# Test basic functionality
-python3 test_viber_workflow.py
-
-# Test with real data
-echo "2025-12-25 10:00 | Test Contact" >> manual_missed_calls.txt
-python3 viber_missed_calls_v2.py
-
-# Check calendar events created
-# Check logs for errors
+cargo test
+cargo clippy --all-targets -- -D warnings
 ```
 
-#### Automated Testing (Future)
+#### Manual Testing
 ```bash
-# Run unit tests
-python3 -m pytest tests/
-
-# Run integration tests  
-python3 -m pytest tests/integration/
-
-# Check code coverage
-coverage run -m pytest
-coverage report
+# Creates real calendar events
+echo "$(date '+%Y-%m-%d %H:%M') | Test Contact" >> manual_missed_calls.txt
+cargo run
 ```
 
 ## 🔒 Security Guidelines
@@ -281,7 +269,7 @@ coverage report
 - Personal `manual_missed_calls.txt` files
 
 ### What IS Safe to Commit
-- Source code files (`*.py`)
+- Source code files (`*.rs`, `Cargo.toml`, `Cargo.lock`)
 - Documentation (`*.md`)
 - Configuration templates
 - Example files (sanitized)

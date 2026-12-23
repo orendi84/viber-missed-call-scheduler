@@ -1,206 +1,102 @@
 # 📞 Viber Missed Call Scheduler
 
-**Never forget to call someone back again!** 
+**Never forget to call someone back again!**
 
-This automated system monitors Viber missed calls and creates smart calendar reminders scheduled from 6 PM onward with intelligent conflict detection.
+A command-line tool that picks up Viber missed calls and creates 15-minute callback reminders in Google Calendar, from 6 PM onward, skipping slots that are already taken.
 
 ## ✨ Features
 
-- 🕕 **Smart 6 PM Scheduling**: All callbacks scheduled from 6:00 PM onward in 15-minute increments
-- 🔍 **Intelligent Conflict Detection**: Automatically finds next available time slot
-- 📅 **Google Calendar Integration**: Creates 15-minute follow-up events automatically
-- 🌍 **Multi-language Support**: English calendar events with proper timezone handling
-- 💤 **Sleep/Wake Handling**: Processes missed calls that happened while Mac was sleeping
-- 📱 **macOS Notifications**: System notifications for each processed call
-- 🔢 **Call Counting**: Tracks multiple missed calls from the same person
-- 🚀 **Auto-Recovery**: Automatic restart and monitoring service
-
-## 🎯 How It Works
-
-1. **Miss a Viber call** → Add it to `manual_missed_calls.txt`
-2. **System detects** the missed call within 30 seconds  
-3. **Calendar event created** at next available 6 PM+ slot (18:00, 18:15, 18:30...)
-4. **Notification sent** to inform you of the scheduled callback
-5. **Never miss** following up with important calls!
+- 🕕 **6 PM scheduling**: first free 15-minute slot between 18:00 and 22:00 (22:00 if all are taken)
+- 📅 **Google Calendar integration**: events in your primary calendar, Europe/Budapest (DST-safe)
+- 🔢 **Call counting**: repeat callers are marked URGENT
+- 📱 **macOS notifications** for each scheduled callback
+- 💤 **Polling every 30 seconds**, with a watchdog that restarts the monitor
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- macOS (tested on macOS 14+)
-- Python 3.9+ (zoneinfo; the tzdata package covers Windows and minimal environments)
-- Google Account with Calendar API access
-- Viber installed (optional - system works with manual input)
+- macOS (notifications use `osascript`, the notification database is read with `sqlite3`)
+- Rust 1.88+ ([rustup.rs](https://rustup.rs))
+- Google account with the Calendar API (and Gmail API for the `auth` check)
 
-### Installation
+### Build
 
-1. **Clone the repository**
 ```bash
-git clone https://github.com/YOUR_USERNAME/viber-missed-call-scheduler.git
-cd viber-missed-call-scheduler
+cargo build --release
+# binary: ./target/release/viber-scheduler  (or: cargo install --path .)
 ```
 
-2. **Install dependencies**
-```bash
-pip3 install -r requirements.txt
+### Set up Google API access
+
+1. In the [Google Cloud Console](https://console.cloud.google.com), create a project and enable the Calendar and Gmail APIs.
+2. Create an OAuth 2.0 client of type "Desktop app" and save the JSON as `credentials.json` in the directory you run the tool from.
+3. Run `./target/release/viber-scheduler auth` and grant access in the browser.
+
+## Usage
+
+```
+viber-scheduler [COMMAND]
+
+  (none), monitor  Run the monitor
+  view             Show tracked missed calls from ./viber_missed_calls.json
+  auth             Authenticate with Google and test Gmail + Calendar access
+  autostart        Keep the monitor running (checks every 5 minutes)
+  demo             Create two REAL test events and notifications
+  -h, --help       Help
 ```
 
-3. **Set up Google Calendar API**
-   - Go to [Google Cloud Console](https://console.cloud.google.com)
-   - Create a new project or select existing one
-   - Enable Calendar API and Gmail API
-   - Create OAuth 2.0 credentials
-   - Download `credentials.json` to project directory
+`autostart` runs the monitor **from your home directory**, so put `credentials.json` and `manual_missed_calls.txt` there when using it. To run it at login, add it to macOS Login Items or a LaunchAgent.
 
-4. **Run the setup**
-```bash
-python3 google_auth.py
-```
-   - This will open browser for Google authentication
-   - Grant access to Calendar and Gmail APIs
+## Adding missed calls
 
-### Usage
+Calls are read from Viber notifications of the last hour. If there are none (or macOS does not allow reading the notification database), they are read from `manual_missed_calls.txt` in the current directory:
 
-**Option 1: Manual Start (Testing)**
-```bash
-python3 viber_missed_calls_v2.py
-```
-
-**Option 2: Auto-Start Service (Production)**
-```bash
-python3 viber_auto_start.py &
-```
-
-**Option 3: Always-On Service**
-- Add `viber_auto_start.py` to macOS Login Items
-- System Preferences → Users & Groups → Login Items
-
-### Adding Missed Calls
-
-Edit `manual_missed_calls.txt` and add calls in this format:
 ```
 2025-09-12 14:30 | John Smith
-2025-09-12 16:45 | Maria Garcia  
-2025-09-12 17:20 | David Wilson
+2025-09-12 16:45 | Maria Garcia
 ```
 
-The system will automatically:
-- 📅 Create calendar events at 18:00, 18:15, 18:30
-- 🔔 Send macOS notifications
-- 📊 Track call counts per person
-- ⚡ Process within 30 seconds
+Only entries from the last 48 hours are processed, each one once. The file is created with instructions on first run.
 
-## 📋 Configuration
+Recognised notification texts: `... from <Name>`, `<Name>: missed ...`, `hívás <Name>`. Other missed-call texts are scheduled as "Unknown Caller" and logged.
 
-### Time Settings
-- **Base time**: 6:00 PM (18:00) local time
-- **Increment**: 15-minute slots
-- **Duration**: 15-minute events
-- **Range**: Up to 10:00 PM (fallback to 10 PM if no slots)
+## File locations
 
-### File Locations
-- `manual_missed_calls.txt` - Input file for missed calls
-- `viber_missed_calls.json` - Processed calls database
-- `viber_auto_start.log` - Auto-start service logs
-- `viber_monitor.log` - Main monitoring logs
+| Path | Content |
+| --- | --- |
+| `./credentials.json` | OAuth client secrets |
+| `./manual_missed_calls.txt` | Manual input |
+| `~/.viber_scheduler/auth/token.json` | OAuth token (mode 0600) |
+| `~/.viber_scheduler/data/viber_missed_calls.json` | Processed calls and counts |
+| `~/.viber_scheduler/logs/viber_scheduler.log` | Log, rotated at 10 MB, 5 backups |
+| `~/viber_auto_start.log` | `autostart` log |
+
+## Upgrading from the Python version
+
+- Stop any running `viber_auto_start.py` and `viber_missed_calls_v2.py` processes first, to avoid duplicate events.
+- The old `token.pickle` is not read. Run `viber-scheduler auth` once to sign in again.
+- Processed-call data is kept: the file and its format are unchanged.
+
+## Known limitations
+
+- `view` and the startup backlog check read `viber_missed_calls.json` from the current directory, while the monitor saves it under `~/.viber_scheduler/data/`.
+- If creating an event fails, the call is retried but the caller's missed-call count still increases on every attempt.
+- Existing events are compared by wall-clock time, assuming your calendar returns Budapest times. Events with a negative UTC offset are ignored.
 
 ## 🔒 Security & Privacy
 
-- ✅ **Local processing only** - No data sent to external servers
-- ✅ **OAuth2 secure authentication** with Google APIs
-- ✅ **Sensitive files excluded** from git via `.gitignore`
-- ✅ **No credential storage** in repository
-- ✅ **Privacy-first design** - You control all data
+- Data goes only to Google (OAuth and Calendar/Gmail APIs); state is kept locally.
+- `credentials.json`, tokens, logs and call data are excluded via `.gitignore`.
 
-## 🛠️ Advanced Features
+## Development
 
-### Sleep/Wake Handling
-The system automatically handles Mac sleep/wake scenarios:
-- Detects when system was offline for >2 hours
-- Processes backlog of missed calls from last 48 hours
-- Schedules all missed callbacks appropriately
-
-### Auto-Recovery
-- Monitors main process every 5 minutes
-- Automatically restarts if monitoring stops
-- Handles crashes and system interruptions
-- Persistent operation across reboots
-
-### Smart Scheduling
-```
-Example: 3 missed calls at 2:30 PM
-→ Callback 1: 18:00 (Emma Thompson)
-→ Callback 2: 18:15 (David Miller)  
-→ Callback 3: 18:30 (Sophie Chen)
-```
-
-## 📊 System Status
-
-View current system status:
 ```bash
-python3 viber_missed_calls_v2.py view
+cargo test                                  # offline: mock HTTP, fake sqlite3/osascript
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
 ```
-
-Check auto-start logs:
-```bash
-tail -f viber_auto_start.log
-```
-
-## 🔧 Troubleshooting
-
-### Common Issues
-
-**"No module named 'google'"**
-```bash
-pip3 install -r requirements.txt
-```
-
-**"Credentials not found"**
-- Ensure `credentials.json` is in project directory
-- Run `python3 google_auth.py` for setup
-
-**"Calendar events not appearing"**
-- Check Google Calendar web interface
-- Verify timezone settings (Europe/Budapest)
-- Ensure primary calendar is selected
-
-**"System not detecting calls"**
-- Verify `manual_missed_calls.txt` format
-- Check file is in project directory
-- Ensure times are within 48-hour window
-
-### Logs
-Check logs for debugging:
-- `viber_auto_start.log` - Auto-start service
-- `viber_monitor.log` - Main monitoring system
-- Console output when running manually
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
 
 ## 📝 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- Google Calendar API for calendar integration
-- Viber for missed call inspiration
-- macOS notification system for alerts
-
-## 📞 Support
-
-If you find this project helpful, please ⭐ star it on GitHub!
-
-For issues or questions:
-- Create an [Issue](https://github.com/YOUR_USERNAME/viber-missed-call-scheduler/issues)
-- Check existing [Discussions](https://github.com/YOUR_USERNAME/viber-missed-call-scheduler/discussions)
-
----
-
-**Made with ❤️ for better call management**
+MIT, see [LICENSE](LICENSE).

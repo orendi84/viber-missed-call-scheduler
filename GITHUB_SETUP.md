@@ -26,16 +26,16 @@ git push -u origin main
 
 ### Step 3: Verify Upload
 - Check your repository on GitHub
-- Verify all files are there (should be 15 files)
+- Verify all files are there
 - Confirm no sensitive data was uploaded
 
 ## 📋 Repository Details
 
 **What will be uploaded:**
-- ✅ All source code (5 Python files)
+- ✅ All source code (Rust crate in `src/` and `tests/`)
 - ✅ Complete documentation (5 MD files) 
 - ✅ GitHub templates (2 issue templates)
-- ✅ Project configuration (requirements.txt, .gitignore)
+- ✅ Project configuration (Cargo.toml, Cargo.lock, .gitignore)
 - ✅ Examples and startup scripts
 
 **What stays private:**
